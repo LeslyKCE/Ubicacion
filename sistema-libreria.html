@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gesti&oacute;n - Librer&iacute;a Per&uacute;</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a5276;
+            --primary-light: #2980b9;
+            --secondary: #27ae60;
+            --danger: #c0392b;
+            --warning: #f39c12;
+            --bg: #ecf0f1;
+            --card: #ffffff;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --border: #bdc3c7;
+            --shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+        /* Header */
+        .header { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; padding: 15px 30px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow); }
+        .header h1 { font-size: 1.4em; }
+        .header small { opacity: 0.8; font-size: 0.85em; }
+
+        /* Navigation */
+        .nav { background: var(--primary); display: flex; flex-wrap: wrap; padding: 0 20px; }
+        .nav button { background: none; border: none; color: rgba(255,255,255,0.7); padding: 12px 20px; cursor: pointer; font-size: 0.95em; transition: all 0.3s; border-bottom: 3px solid transparent; }
+        .nav button:hover { color: white; background: rgba(255,255,255,0.1); }
+        .nav button.active { color: white; border-bottom-color: var(--secondary); background: rgba(255,255,255,0.1); font-weight: 600; }
+
+        /* Main content */
+        .main { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* Cards */
+        .card { background: var(--card); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); }
+        .card h2 { font-size: 1.2em; color: var(--primary); margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid var(--bg); }
+        .card h3 { font-size: 1em; color: var(--primary-light); margin-bottom: 10px; }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.85em; color: var(--text-light); margin-bottom: 4px; font-weight: 600; }
+        .form-group input, .form-group select { padding: 8px 12px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.95em; transition: border-color 0.3s; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary-light); }
+
+        /* Checkbox */
+        .checkbox-group { display: flex; align-items: center; gap: 8px; padding-top: 20px; }
+        .checkbox-group input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+
+        /* Buttons */
+        .btn { padding: 8px 18px; border: none; border-radius: 5px; cursor: pointer; font-size: 0.9em; font-weight: 600; transition: all 0.3s; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: var(--primary-light); color: white; }
+        .btn-primary:hover { background: var(--primary); }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-success:hover { background: #219a52; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #a93226; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-warning:hover { background: #d68910; }
+        .btn-sm { padding: 5px 10px; font-size: 0.8em; }
+        .btn-block { width: 100%; justify-content: center; padding: 10px; }
+        .actions { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+
+        /* Tables */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9em; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--bg); }
+        th { background: var(--primary); color: white; font-weight: 600; position: sticky; top: 0; }
+        tr:hover { background: #f5f8fa; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: var(--card); border-radius: 8px; padding: 15px; box-shadow: var(--shadow); border-left: 4px solid var(--primary-light); }
+        .stat-card.green { border-left-color: var(--secondary); }
+        .stat-card.red { border-left-color: var(--danger); }
+        .stat-card.orange { border-left-color: var(--warning); }
+        .stat-card .stat-label { font-size: 0.8em; color: var(--text-light); text-transform: uppercase; }
+        .stat-card .stat-value { font-size: 1.5em; font-weight: 700; color: var(--text); margin-top: 5px; }
+
+        /* IGV Info */
+        .igv-info { background: #eaf2f8; border: 1px solid #aed6f1; border-radius: 5px; padding: 12px 15px; margin-bottom: 15px; font-size: 0.9em; }
+        .igv-info strong { color: var(--primary); }
+
+        /* Venta items */
+        .venta-item { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bg); }
+        .venta-item input { padding: 6px 8px; border: 1px solid var(--border); border-radius: 4px; }
+
+        /* Search */
+        .search-box { position: relative; margin-bottom: 15px; }
+        .search-box input { width: 100%; padding: 10px 15px; border: 2px solid var(--border); border-radius: 8px; font-size: 1em; }
+        .search-box input:focus { border-color: var(--primary-light); outline: none; }
+        .search-results { position: absolute; top: 100%; left: 0; right: 0; background: white; border: 1px solid var(--border); border-radius: 0 0 8px 8px; max-height: 200px; overflow-y: auto; z-index: 100; box-shadow: var(--shadow); display: none; }
+        .search-results .result-item { padding: 10px 15px; cursor: pointer; border-bottom: 1px solid var(--bg); }
+        .search-results .result-item:hover { background: #eaf2f8; }
+        .search-results .result-item small { color: var(--text-light); }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: white; border-radius: 10px; padding: 25px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto; }
+        .modal h2 { margin-bottom: 15px; }
+
+        /* Badges */
+        .badge { display: inline-block; padding: 3px 8px; border-radius: 12px; font-size: 0.75em; font-weight: 600; }
+        .badge-green { background: #d5f5e3; color: #1e8449; }
+        .badge-red { background: #fadbd8; color: #c0392b; }
+        .badge-blue { background: #d6eaf8; color: #2471a3; }
+        .badge-orange { background: #fdebd0; color: #d68910; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--primary); color: white; padding: 12px 20px; border-radius: 8px; box-shadow: var(--shadow); z-index: 2000; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { background: var(--secondary); }
+        .toast.error { background: var(--danger); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .venta-item { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr 1fr; }
+            .nav button { padding: 10px 12px; font-size: 0.85em; }
+        }
+
+        /* Date filter */
+        .date-filter { display: flex; gap: 10px; align-items: center; margin-bottom: 15px; flex-wrap: wrap; }
+        .date-filter input { padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px; }
+        .date-filter label { font-weight: 600; font-size: 0.9em; }
+
+        /* Footer */
+        .footer { text-align: center; padding: 20px; color: var(--text-light); font-size: 0.85em; margin-top: 30px; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div>
+        <h1>Librer&iacute;a Per&uacute;</h1>
+        <small>Sistema de Gesti&oacute;n Integral</small>
+    </div>
+    <div style="text-align:right">
+        <small id="headerDate"></small><br>
+        <small>IGV: 18% (SUNAT)</small>
+    </div>
+</div>
+
+<div class="nav">
+    <button class="active" onclick="showSection('inventario')">Inventario</button>
+    <button onclick="showSection('ventas')">Ventas</button>
+    <button onclick="showSection('finanzas')">Finanzas</button>
+    <button onclick="showSection('reportes')">Reportes</button>
+    <button onclick="showSection('igv')">IGV / SUNAT</button>
+</div>
+
+<div class="main">
+
+    <!-- ==================== INVENTARIO ==================== -->
+    <div id="sec-inventario" class="section active">
+        <div class="card">
+            <h2>Registrar Producto</h2>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Nombre del Producto</label>
+                    <input type="text" id="prod-nombre" placeholder="Ej: Cuaderno A4">
+                </div>
+                <div class="form-group">
+                    <label>Categor&iacute;a</label>
+                    <select id="prod-categoria">
+                        <option value="Cuadernos">Cuadernos</option>
+                        <option value="Lapiceros">Lapiceros</option>
+                        <option value="Libros">Libros</option>
+                        <option value="Papel">Papel</option>
+                        <option value="Arte">Art&iacute;culos de Arte</option>
+                        <option value="Oficina">Art&iacute;culos de Oficina</option>
+                        <option value="Tecnologia">Tecnolog&iacute;a</option>
+                        <option value="Otros">Otros</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Costo de Compra (S/)</label>
+                    <input type="number" id="prod-costo" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label>Margen de Ganancia (%)</label>
+                    <input type="number" id="prod-margen" step="0.1" min="0" value="30" placeholder="30">
+                </div>
+                <div class="form-group">
+                    <label>Precio de Venta (S/) <small>(auto)</small></label>
+                    <input type="number" id="prod-precio" step="0.01" readonly style="background:#f0f0f0">
+                </div>
+                <div class="form-group">
+                    <label>Stock Inicial</label>
+                    <input type="number" id="prod-stock" min="0" value="1" placeholder="1">
+                </div>
+                <div class="form-group">
+                    <label>Compra con Factura</label>
+                    <select id="prod-factura">
+                        <option value="1">S&iacute; (con factura)</option>
+                        <option value="0">No (sin factura)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>IGV Cr&eacute;dito Fiscal (S/) <small>(auto)</small></label>
+                    <input type="number" id="prod-igv-credito" step="0.01" readonly style="background:#f0f0f0">
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-success" onclick="guardarProducto()">Guardar Producto</button>
+                <button class="btn btn-primary" onclick="limpiarFormProducto()">Limpiar</button>
+            </div>
+            <input type="hidden" id="prod-edit-id" value="">
+        </div>
+
+        <div class="card">
+            <h2>Inventario Actual</h2>
+            <div class="search-box">
+                <input type="text" id="inv-search" placeholder="Buscar producto..." oninput="filtrarInventario()">
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Categor&iacute;a</th>
+                            <th class="text-right">Costo (S/)</th>
+                            <th class="text-right">Margen</th>
+                            <th class="text-right">Precio Venta (S/)</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-center">Factura</th>
+                            <th class="text-right">IGV Cr&eacute;dito (S/)</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-inventario"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== VENTAS ==================== -->
+    <div id="sec-ventas" class="section">
+        <div class="card">
+            <h2>Nueva Venta</h2>
+            <div class="search-box">
+                <input type="text" id="venta-buscar" placeholder="Buscar producto para agregar..." oninput="buscarProductoVenta()" onfocus="buscarProductoVenta()">
+                <div class="search-results" id="venta-search-results"></div>
+            </div>
+
+            <div id="venta-items-container">
+                <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap:10px; padding:8px 0; font-weight:600; font-size:0.85em; color:var(--text-light); border-bottom:2px solid var(--bg);">
+                    <span>Producto</span>
+                    <span class="text-right">P. Unitario</span>
+                    <span class="text-center">Cantidad</span>
+                    <span class="text-right">Subtotal</span>
+                    <span></span>
+                </div>
+                <div id="venta-items-list"></div>
+            </div>
+
+            <div style="margin-top:15px; padding-top:15px; border-top:2px solid var(--bg);">
+                <div class="form-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr;">
+                    <div class="form-group">
+                        <label>Subtotal (S/)</label>
+                        <input type="number" id="venta-subtotal" readonly style="background:#f0f0f0; font-weight:700; font-size:1.1em;">
+                    </div>
+                    <div class="form-group">
+                        <label>IGV 18% (S/)</label>
+                        <input type="number" id="venta-igv" readonly style="background:#f0f0f0;">
+                    </div>
+                    <div class="form-group">
+                        <label>Total Final (S/) <small>(editable)</small></label>
+                        <input type="number" id="venta-total" step="0.01" style="font-weight:700; font-size:1.1em; color:var(--secondary);" oninput="actualizarTotalManual()">
+                    </div>
+                    <div class="form-group">
+                        <label>Medio de Pago</label>
+                        <select id="venta-pago">
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Yape">Yape</option>
+                            <option value="Tarjeta">Tarjeta</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-success btn-block" onclick="registrarVenta()">Registrar Venta</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Ventas del D&iacute;a</h2>
+            <div class="date-filter">
+                <label>Fecha:</label>
+                <input type="date" id="ventas-fecha" onchange="cargarVentasDia()">
+            </div>
+            <div class="stats-grid" id="ventas-resumen"></div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Hora</th>
+                            <th>Productos</th>
+                            <th class="text-right">Subtotal</th>
+                            <th class="text-right">Total</th>
+                            <th class="text-center">Pago</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-ventas"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== FINANZAS ==================== -->
+    <div id="sec-finanzas" class="section">
+        <div class="stats-grid" id="finanzas-resumen"></div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+            <div class="card">
+                <h2>Registrar Ingreso Adicional</h2>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Descripci&oacute;n</label>
+                    <input type="text" id="ingreso-desc" placeholder="Ej: Servicio de copias">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Monto (S/)</label>
+                    <input type="number" id="ingreso-monto" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Fecha</label>
+                    <input type="date" id="ingreso-fecha">
+                </div>
+                <button class="btn btn-success" onclick="registrarIngreso()">Registrar Ingreso</button>
+            </div>
+
+            <div class="card">
+                <h2>Registrar Egreso / Gasto</h2>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Descripci&oacute;n</label>
+                    <input type="text" id="egreso-desc" placeholder="Ej: Pago de alquiler">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Monto (S/)</label>
+                    <input type="number" id="egreso-monto" step="0.01" min="0" placeholder="0.00">
+                </div>
+                <div class="form-group" style="margin-bottom:10px;">
+                    <label>Fecha</label>
+                    <input type="date" id="egreso-fecha">
+                </div>
+                <button class="btn btn-danger" onclick="registrarEgreso()">Registrar Egreso</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Ingresos Adicionales</h2>
+            <div class="date-filter">
+                <label>Fecha:</label>
+                <input type="date" id="ingresos-fecha" onchange="cargarMovimientos()">
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Descripci&oacute;n</th>
+                            <th class="text-right">Monto (S/)</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-ingresos"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Egresos / Gastos</h2>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Descripci&oacute;n</th>
+                            <th class="text-right">Monto (S/)</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-egresos"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Cierre de Caja Diario</h2>
+            <div class="date-filter">
+                <label>Fecha de cierre:</label>
+                <input type="date" id="cierre-fecha">
+            </div>
+            <div id="cierre-preview" style="margin:15px 0;"></div>
+            <div class="actions">
+                <button class="btn btn-primary" onclick="previsualizarCierre()">Previsualizar Cierre</button>
+                <button class="btn btn-success" onclick="realizarCierre()">Realizar Cierre de Caja</button>
+            </div>
+            <div class="table-container" style="margin-top:15px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th class="text-right">Ventas</th>
+                            <th class="text-right">Ingresos</th>
+                            <th class="text-right">Egresos</th>
+                            <th class="text-right">Saldo Final</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-cierres"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== REPORTES ==================== -->
+    <div id="sec-reportes" class="section">
+        <div class="card">
+            <h2>Reporte Diario</h2>
+            <div class="date-filter">
+                <label>Fecha del reporte:</label>
+                <input type="date" id="reporte-fecha">
+                <button class="btn btn-primary" onclick="generarReporteDiario()">Generar Reporte</button>
+                <button class="btn btn-success" onclick="descargarReporteDiarioExcel()">Descargar Excel</button>
+            </div>
+            <div id="reporte-diario-contenido"></div>
+        </div>
+
+        <div class="card">
+            <h2>Flujo de Caja Mensual</h2>
+            <div class="date-filter">
+                <label>Mes:</label>
+                <input type="month" id="reporte-mes">
+                <button class="btn btn-primary" onclick="generarFlujoCajaMensual()">Generar Reporte</button>
+                <button class="btn btn-success" onclick="descargarFlujoCajaMensualExcel()">Descargar Excel</button>
+            </div>
+            <div id="reporte-mensual-contenido"></div>
+        </div>
+    </div>
+
+    <!-- ==================== IGV / SUNAT ==================== -->
+    <div id="sec-igv" class="section">
+        <div class="igv-info">
+            <strong>Informaci&oacute;n SUNAT - IGV:</strong> El Impuesto General a las Ventas (IGV) en Per&uacute; es del <strong>18%</strong> (16% IGV + 2% IPM).
+            Las compras con factura generan un <strong>cr&eacute;dito fiscal</strong> que se puede descontar del IGV por pagar en las ventas.
+            El IGV a pagar = IGV de Ventas &minus; IGV Cr&eacute;dito Fiscal (compras con factura).
+        </div>
+
+        <div class="stats-grid" id="igv-resumen"></div>
+
+        <div class="card">
+            <h2>Detalle de IGV por Per&iacute;odo</h2>
+            <div class="date-filter">
+                <label>Mes:</label>
+                <input type="month" id="igv-mes">
+                <button class="btn btn-primary" onclick="calcularIGV()">Calcular IGV</button>
+            </div>
+            <div id="igv-detalle"></div>
+        </div>
+    </div>
+
+</div>
+
+<div class="footer">
+    Sistema de Gesti&oacute;n - Librer&iacute;a Per&uacute; &copy; 2025 | IGV seg&uacute;n normativa SUNAT | Datos almacenados localmente
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal de confirmacion -->
+<div class="modal-overlay" id="modal-confirm">
+    <div class="modal">
+        <h2 id="modal-title">Confirmar</h2>
+        <p id="modal-message"></p>
+        <div class="actions" style="margin-top:15px;">
+            <button class="btn btn-danger" id="modal-btn-confirm">Confirmar</button>
+            <button class="btn btn-primary" onclick="cerrarModal()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== CONSTANTES ====================
+const IGV_RATE = 0.18;
+const DB_NAME = 'LibreriaPeruDB';
+const DB_VERSION = 1;
+
+// ==================== BASE DE DATOS ====================
+let db;
+
+function abrirDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => { db = request.result; resolve(db); };
+        request.onupgradeneeded = (e) => {
+            const database = e.target.result;
+            if (!database.objectStoreNames.contains('productos')) {
+                const store = database.createObjectStore('productos', { keyPath: 'id', autoIncrement: true });
+                store.createIndex('nombre', 'nombre', { unique: false });
+                store.createIndex('categoria', 'categoria', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('ventas')) {
+                const store = database.createObjectStore('ventas', { keyPath: 'id', autoIncrement: true });
+                store.createIndex('fecha', 'fecha', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('ingresos')) {
+                const store = database.createObjectStore('ingresos', { keyPath: 'id', autoIncrement: true });
+                store.createIndex('fecha', 'fecha', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('egresos')) {
+                const store = database.createObjectStore('egresos', { keyPath: 'id', autoIncrement: true });
+                store.createIndex('fecha', 'fecha', { unique: false });
+            }
+            if (!database.objectStoreNames.contains('cierres')) {
+                const store = database.createObjectStore('cierres', { keyPath: 'id', autoIncrement: true });
+                store.createIndex('fecha', 'fecha', { unique: true });
+            }
+        };
+    });
+}
+
+function dbTransaction(storeName, mode = 'readonly') {
+    const tx = db.transaction(storeName, mode);
+    return tx.objectStore(storeName);
+}
+
+function dbGetAll(storeName) {
+    return new Promise((resolve, reject) => {
+        const store = dbTransaction(storeName);
+        const req = store.getAll();
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbAdd(storeName, data) {
+    return new Promise((resolve, reject) => {
+        const store = dbTransaction(storeName, 'readwrite');
+        const req = store.add(data);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbPut(storeName, data) {
+    return new Promise((resolve, reject) => {
+        const store = dbTransaction(storeName, 'readwrite');
+        const req = store.put(data);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbDelete(storeName, id) {
+    return new Promise((resolve, reject) => {
+        const store = dbTransaction(storeName, 'readwrite');
+        const req = store.delete(id);
+        req.onsuccess = () => resolve();
+        req.onerror = () => reject(req.error);
+    });
+}
+
+function dbGet(storeName, id) {
+    return new Promise((resolve, reject) => {
+        const store = dbTransaction(storeName);
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+// ==================== UTILIDADES ====================
+function formatMoney(n) {
+    return 'S/ ' + parseFloat(n || 0).toFixed(2);
+}
+
+function hoy() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function ahora() {
+    return new Date().toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+}
+
+function mesActual() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+function showToast(msg, type = 'success') {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast show ' + type;
+    setTimeout(() => toast.className = 'toast', 3000);
+}
+
+function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('sec-' + name).classList.add('active');
+    event.target.classList.add('active');
+
+    if (name === 'ventas') cargarVentasDia();
+    if (name === 'finanzas') cargarMovimientos();
+    if (name === 'igv') calcularIGV();
+    if (name === 'inventario') cargarInventario();
+}
+
+function cerrarModal() {
+    document.getElementById('modal-confirm').classList.remove('active');
+}
+
+function confirmar(titulo, mensaje) {
+    return new Promise((resolve) => {
+        document.getElementById('modal-title').textContent = titulo;
+        document.getElementById('modal-message').textContent = mensaje;
+        document.getElementById('modal-confirm').classList.add('active');
+        document.getElementById('modal-btn-confirm').onclick = () => {
+            cerrarModal();
+            resolve(true);
+        };
+    });
+}
+
+// ==================== INVENTARIO ====================
+function calcularPrecioVenta() {
+    const costo = parseFloat(document.getElementById('prod-costo').value) || 0;
+    const margen = parseFloat(document.getElementById('prod-margen').value) || 0;
+    const precio = costo * (1 + margen / 100);
+    document.getElementById('prod-precio').value = precio.toFixed(2);
+
+    const tieneFactura = document.getElementById('prod-factura').value === '1';
+    const igvCredito = tieneFactura ? (costo * IGV_RATE / (1 + IGV_RATE)) : 0;
+    document.getElementById('prod-igv-credito').value = igvCredito.toFixed(2);
+}
+
+document.getElementById('prod-costo').addEventListener('input', calcularPrecioVenta);
+document.getElementById('prod-margen').addEventListener('input', calcularPrecioVenta);
+document.getElementById('prod-factura').addEventListener('change', calcularPrecioVenta);
+
+async function guardarProducto() {
+    const nombre = document.getElementById('prod-nombre').value.trim();
+    const categoria = document.getElementById('prod-categoria').value;
+    const costo = parseFloat(document.getElementById('prod-costo').value) || 0;
+    const margen = parseFloat(document.getElementById('prod-margen').value) || 0;
+    const precio = parseFloat(document.getElementById('prod-precio').value) || 0;
+    const stock = parseInt(document.getElementById('prod-stock').value) || 0;
+    const tieneFactura = document.getElementById('prod-factura').value === '1';
+    const igvCredito = tieneFactura ? (costo * IGV_RATE / (1 + IGV_RATE)) : 0;
+    const editId = document.getElementById('prod-edit-id').value;
+
+    if (!nombre) { showToast('Ingrese el nombre del producto', 'error'); return; }
+    if (costo <= 0) { showToast('Ingrese un costo v\u00e1lido', 'error'); return; }
+
+    const producto = { nombre, categoria, costo, margen, precio, stock, tieneFactura, igvCredito, fechaRegistro: hoy() };
+
+    if (editId) {
+        producto.id = parseInt(editId);
+        await dbPut('productos', producto);
+        showToast('Producto actualizado correctamente');
+    } else {
+        await dbAdd('productos', producto);
+        showToast('Producto registrado correctamente');
+    }
+
+    limpiarFormProducto();
+    cargarInventario();
+}
+
+function limpiarFormProducto() {
+    document.getElementById('prod-nombre').value = '';
+    document.getElementById('prod-costo').value = '';
+    document.getElementById('prod-margen').value = '30';
+    document.getElementById('prod-precio').value = '';
+    document.getElementById('prod-stock').value = '1';
+    document.getElementById('prod-factura').value = '1';
+    document.getElementById('prod-igv-credito').value = '';
+    document.getElementById('prod-edit-id').value = '';
+}
+
+async function cargarInventario() {
+    const productos = await dbGetAll('productos');
+    const filtro = (document.getElementById('inv-search').value || '').toLowerCase();
+    const filtrados = productos.filter(p =>
+        p.nombre.toLowerCase().includes(filtro) || p.categoria.toLowerCase().includes(filtro)
+    );
+
+    const tbody = document.getElementById('tabla-inventario');
+    tbody.innerHTML = filtrados.map(p => `
+        <tr>
+            <td><strong>${p.nombre}</strong></td>
+            <td>${p.categoria}</td>
+            <td class="text-right">${formatMoney(p.costo)}</td>
+            <td class="text-right">${p.margen}%</td>
+            <td class="text-right"><strong>${formatMoney(p.precio)}</strong></td>
+            <td class="text-center">
+                <span class="badge ${p.stock > 5 ? 'badge-green' : p.stock > 0 ? 'badge-orange' : 'badge-red'}">${p.stock}</span>
+            </td>
+            <td class="text-center">
+                <span class="badge ${p.tieneFactura ? 'badge-blue' : 'badge-red'}">${p.tieneFactura ? 'S\u00ed' : 'No'}</span>
+            </td>
+            <td class="text-right">${p.tieneFactura ? formatMoney(p.igvCredito) : '-'}</td>
+            <td class="text-center">
+                <button class="btn btn-primary btn-sm" onclick="editarProducto(${p.id})">Editar</button>
+                <button class="btn btn-danger btn-sm" onclick="eliminarProducto(${p.id})">Eliminar</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function filtrarInventario() { cargarInventario(); }
+
+async function editarProducto(id) {
+    const p = await dbGet('productos', id);
+    if (!p) return;
+    document.getElementById('prod-nombre').value = p.nombre;
+    document.getElementById('prod-categoria').value = p.categoria;
+    document.getElementById('prod-costo').value = p.costo;
+    document.getElementById('prod-margen').value = p.margen;
+    document.getElementById('prod-precio').value = p.precio;
+    document.getElementById('prod-stock').value = p.stock;
+    document.getElementById('prod-factura').value = p.tieneFactura ? '1' : '0';
+    document.getElementById('prod-igv-credito').value = p.igvCredito ? p.igvCredito.toFixed(2) : '0.00';
+    document.getElementById('prod-edit-id').value = p.id;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast('Editando: ' + p.nombre, 'success');
+}
+
+async function eliminarProducto(id) {
+    const ok = await confirmar('Eliminar Producto', '\u00bfEst\u00e1 seguro de eliminar este producto?');
+    if (ok) {
+        await dbDelete('productos', id);
+        showToast('Producto eliminado');
+        cargarInventario();
+    }
+}
+
+// ==================== VENTAS ====================
+let ventaItems = [];
+
+async function buscarProductoVenta() {
+    const buscar = document.getElementById('venta-buscar').value.toLowerCase().trim();
+    const resultsDiv = document.getElementById('venta-search-results');
+    if (!buscar) { resultsDiv.style.display = 'none'; return; }
+
+    const productos = await dbGetAll('productos');
+    const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(buscar) && p.stock > 0);
+
+    if (filtrados.length === 0) {
+        resultsDiv.innerHTML = '<div class="result-item"><small>No se encontraron productos con stock</small></div>';
+    } else {
+        resultsDiv.innerHTML = filtrados.map(p => `
+            <div class="result-item" onclick="agregarItemVenta(${p.id})">
+                <strong>${p.nombre}</strong> - ${formatMoney(p.precio)}
+                <br><small>Stock: ${p.stock} | ${p.categoria}</small>
+            </div>
+        `).join('');
+    }
+    resultsDiv.style.display = 'block';
+}
+
+async function agregarItemVenta(productoId) {
+    const p = await dbGet('productos', productoId);
+    if (!p) return;
+
+    const existing = ventaItems.find(i => i.productoId === productoId);
+    if (existing) {
+        if (existing.cantidad < p.stock) {
+            existing.cantidad++;
+            existing.subtotal = existing.cantidad * existing.precioUnitario;
+        } else {
+            showToast('Stock insuficiente', 'error');
+            return;
+        }
+    } else {
+        ventaItems.push({
+            productoId: p.id,
+            nombre: p.nombre,
+            precioUnitario: p.precio,
+            cantidad: 1,
+            subtotal: p.precio,
+            stockDisponible: p.stock,
+            costo: p.costo
+        });
+    }
+
+    document.getElementById('venta-buscar').value = '';
+    document.getElementById('venta-search-results').style.display = 'none';
+    renderVentaItems();
+}
+
+function renderVentaItems() {
+    const container = document.getElementById('venta-items-list');
+    container.innerHTML = ventaItems.map((item, i) => `
+        <div class="venta-item">
+            <span><strong>${item.nombre}</strong></span>
+            <span class="text-right">${formatMoney(item.precioUnitario)}</span>
+            <span class="text-center">
+                <input type="number" value="${item.cantidad}" min="1" max="${item.stockDisponible}"
+                    style="width:60px; text-align:center;"
+                    onchange="cambiarCantidadVenta(${i}, this.value)">
+            </span>
+            <span class="text-right"><strong>${formatMoney(item.subtotal)}</strong></span>
+            <span class="text-center">
+                <button class="btn btn-danger btn-sm" onclick="quitarItemVenta(${i})">X</button>
+            </span>
+        </div>
+    `).join('');
+
+    calcularTotalesVenta();
+}
+
+function cambiarCantidadVenta(index, val) {
+    const cantidad = parseInt(val) || 1;
+    if (cantidad > ventaItems[index].stockDisponible) {
+        showToast('Stock insuficiente', 'error');
+        return;
+    }
+    ventaItems[index].cantidad = cantidad;
+    ventaItems[index].subtotal = cantidad * ventaItems[index].precioUnitario;
+    renderVentaItems();
+}
+
+function quitarItemVenta(index) {
+    ventaItems.splice(index, 1);
+    renderVentaItems();
+}
+
+function calcularTotalesVenta() {
+    const subtotal = ventaItems.reduce((sum, item) => sum + item.subtotal, 0);
+    const igv = subtotal * IGV_RATE / (1 + IGV_RATE);
+    document.getElementById('venta-subtotal').value = subtotal.toFixed(2);
+    document.getElementById('venta-igv').value = igv.toFixed(2);
+    document.getElementById('venta-total').value = subtotal.toFixed(2);
+}
+
+function actualizarTotalManual() {
+    // Allow manual edit of total - no recalculation needed
+}
+
+async function registrarVenta() {
+    if (ventaItems.length === 0) { showToast('Agregue productos a la venta', 'error'); return; }
+
+    const subtotal = parseFloat(document.getElementById('venta-subtotal').value) || 0;
+    const total = parseFloat(document.getElementById('venta-total').value) || 0;
+    const igv = total * IGV_RATE / (1 + IGV_RATE);
+    const medioPago = document.getElementById('venta-pago').value;
+
+    const venta = {
+        fecha: hoy(),
+        hora: ahora(),
+        items: ventaItems.map(i => ({
+            productoId: i.productoId,
+            nombre: i.nombre,
+            precioUnitario: i.precioUnitario,
+            cantidad: i.cantidad,
+            subtotal: i.subtotal,
+            costo: i.costo
+        })),
+        subtotal,
+        igv,
+        total,
+        medioPago,
+        timestamp: Date.now()
+    };
+
+    await dbAdd('ventas', venta);
+
+    // Descontar stock
+    for (const item of ventaItems) {
+        const producto = await dbGet('productos', item.productoId);
+        if (producto) {
+            producto.stock -= item.cantidad;
+            await dbPut('productos', producto);
+        }
+    }
+
+    ventaItems = [];
+    renderVentaItems();
+    showToast('Venta registrada correctamente - ' + medioPago);
+    cargarVentasDia();
+}
+
+async function cargarVentasDia() {
+    const fecha = document.getElementById('ventas-fecha').value || hoy();
+    const ventas = await dbGetAll('ventas');
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalIGV = ventasDia.reduce((s, v) => s + (v.igv || 0), 0);
+    const cantVentas = ventasDia.length;
+    const ventasEfectivo = ventasDia.filter(v => v.medioPago === 'Efectivo').reduce((s, v) => s + v.total, 0);
+    const ventasYape = ventasDia.filter(v => v.medioPago === 'Yape').reduce((s, v) => s + v.total, 0);
+    const ventasTarjeta = ventasDia.filter(v => v.medioPago === 'Tarjeta').reduce((s, v) => s + v.total, 0);
+
+    document.getElementById('ventas-resumen').innerHTML = `
+        <div class="stat-card green"><div class="stat-label">Total Ventas</div><div class="stat-value">${formatMoney(totalVentas)}</div></div>
+        <div class="stat-card"><div class="stat-label">N\u00b0 Ventas</div><div class="stat-value">${cantVentas}</div></div>
+        <div class="stat-card"><div class="stat-label">Efectivo</div><div class="stat-value">${formatMoney(ventasEfectivo)}</div></div>
+        <div class="stat-card orange"><div class="stat-label">Yape</div><div class="stat-value">${formatMoney(ventasYape)}</div></div>
+        <div class="stat-card"><div class="stat-label">Tarjeta</div><div class="stat-value">${formatMoney(ventasTarjeta)}</div></div>
+        <div class="stat-card red"><div class="stat-label">IGV Ventas</div><div class="stat-value">${formatMoney(totalIGV)}</div></div>
+    `;
+
+    document.getElementById('tabla-ventas').innerHTML = ventasDia.map(v => `
+        <tr>
+            <td>${v.hora}</td>
+            <td>${v.items.map(i => `${i.nombre} x${i.cantidad}`).join(', ')}</td>
+            <td class="text-right">${formatMoney(v.subtotal)}</td>
+            <td class="text-right"><strong>${formatMoney(v.total)}</strong></td>
+            <td class="text-center"><span class="badge ${v.medioPago === 'Efectivo' ? 'badge-green' : v.medioPago === 'Yape' ? 'badge-orange' : 'badge-blue'}">${v.medioPago}</span></td>
+            <td class="text-center"><button class="btn btn-danger btn-sm" onclick="anularVenta(${v.id})">Anular</button></td>
+        </tr>
+    `).join('');
+}
+
+async function anularVenta(id) {
+    const ok = await confirmar('Anular Venta', '\u00bfEst\u00e1 seguro de anular esta venta? Se devolver\u00e1 el stock.');
+    if (!ok) return;
+    const venta = await dbGet('ventas', id);
+    if (!venta) return;
+
+    for (const item of venta.items) {
+        const producto = await dbGet('productos', item.productoId);
+        if (producto) {
+            producto.stock += item.cantidad;
+            await dbPut('productos', producto);
+        }
+    }
+
+    await dbDelete('ventas', id);
+    showToast('Venta anulada y stock devuelto');
+    cargarVentasDia();
+}
+
+// ==================== FINANZAS ====================
+async function registrarIngreso() {
+    const desc = document.getElementById('ingreso-desc').value.trim();
+    const monto = parseFloat(document.getElementById('ingreso-monto').value) || 0;
+    const fecha = document.getElementById('ingreso-fecha').value || hoy();
+    if (!desc || monto <= 0) { showToast('Complete los campos correctamente', 'error'); return; }
+
+    await dbAdd('ingresos', { descripcion: desc, monto, fecha, timestamp: Date.now() });
+    document.getElementById('ingreso-desc').value = '';
+    document.getElementById('ingreso-monto').value = '';
+    showToast('Ingreso registrado');
+    cargarMovimientos();
+}
+
+async function registrarEgreso() {
+    const desc = document.getElementById('egreso-desc').value.trim();
+    const monto = parseFloat(document.getElementById('egreso-monto').value) || 0;
+    const fecha = document.getElementById('egreso-fecha').value || hoy();
+    if (!desc || monto <= 0) { showToast('Complete los campos correctamente', 'error'); return; }
+
+    await dbAdd('egresos', { descripcion: desc, monto, fecha, timestamp: Date.now() });
+    document.getElementById('egreso-desc').value = '';
+    document.getElementById('egreso-monto').value = '';
+    showToast('Egreso registrado');
+    cargarMovimientos();
+}
+
+async function cargarMovimientos() {
+    const fecha = document.getElementById('ingresos-fecha').value || hoy();
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+    const ventas = await dbGetAll('ventas');
+
+    const ingresosDia = ingresos.filter(i => i.fecha === fecha);
+    const egresosDia = egresos.filter(e => e.fecha === fecha);
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalIngresos = ingresosDia.reduce((s, i) => s + i.monto, 0);
+    const totalEgresos = egresosDia.reduce((s, e) => s + e.monto, 0);
+    const saldo = totalVentas + totalIngresos - totalEgresos;
+
+    document.getElementById('finanzas-resumen').innerHTML = `
+        <div class="stat-card green"><div class="stat-label">Ventas del D\u00eda</div><div class="stat-value">${formatMoney(totalVentas)}</div></div>
+        <div class="stat-card"><div class="stat-label">Ingresos Adicionales</div><div class="stat-value">${formatMoney(totalIngresos)}</div></div>
+        <div class="stat-card red"><div class="stat-label">Egresos</div><div class="stat-value">${formatMoney(totalEgresos)}</div></div>
+        <div class="stat-card ${saldo >= 0 ? 'green' : 'red'}"><div class="stat-label">Saldo del D\u00eda</div><div class="stat-value">${formatMoney(saldo)}</div></div>
+    `;
+
+    document.getElementById('tabla-ingresos').innerHTML = ingresosDia.map(i => `
+        <tr>
+            <td>${i.fecha}</td>
+            <td>${i.descripcion}</td>
+            <td class="text-right">${formatMoney(i.monto)}</td>
+            <td class="text-center"><button class="btn btn-danger btn-sm" onclick="eliminarIngreso(${i.id})">Eliminar</button></td>
+        </tr>
+    `).join('') || '<tr><td colspan="4" class="text-center">Sin ingresos adicionales</td></tr>';
+
+    document.getElementById('tabla-egresos').innerHTML = egresosDia.map(e => `
+        <tr>
+            <td>${e.fecha}</td>
+            <td>${e.descripcion}</td>
+            <td class="text-right">${formatMoney(e.monto)}</td>
+            <td class="text-center"><button class="btn btn-danger btn-sm" onclick="eliminarEgreso(${e.id})">Eliminar</button></td>
+        </tr>
+    `).join('') || '<tr><td colspan="4" class="text-center">Sin egresos</td></tr>';
+
+    cargarCierres();
+}
+
+async function eliminarIngreso(id) {
+    await dbDelete('ingresos', id);
+    showToast('Ingreso eliminado');
+    cargarMovimientos();
+}
+
+async function eliminarEgreso(id) {
+    await dbDelete('egresos', id);
+    showToast('Egreso eliminado');
+    cargarMovimientos();
+}
+
+async function previsualizarCierre() {
+    const fecha = document.getElementById('cierre-fecha').value || hoy();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+    const ingresosDia = ingresos.filter(i => i.fecha === fecha);
+    const egresosDia = egresos.filter(e => e.fecha === fecha);
+
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalIngresos = ingresosDia.reduce((s, i) => s + i.monto, 0);
+    const totalEgresos = egresosDia.reduce((s, e) => s + e.monto, 0);
+    const saldo = totalVentas + totalIngresos - totalEgresos;
+
+    document.getElementById('cierre-preview').innerHTML = `
+        <div class="igv-info">
+            <strong>Previsualizaci\u00f3n del Cierre - ${fecha}</strong><br><br>
+            Ventas del d\u00eda: <strong>${formatMoney(totalVentas)}</strong> (${ventasDia.length} ventas)<br>
+            Ingresos adicionales: <strong>${formatMoney(totalIngresos)}</strong><br>
+            Egresos/Gastos: <strong>${formatMoney(totalEgresos)}</strong><br>
+            <br><strong>Saldo Final: ${formatMoney(saldo)}</strong>
+        </div>
+    `;
+}
+
+async function realizarCierre() {
+    const fecha = document.getElementById('cierre-fecha').value || hoy();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+    const cierres = await dbGetAll('cierres');
+
+    if (cierres.find(c => c.fecha === fecha)) {
+        showToast('Ya existe un cierre para esta fecha', 'error');
+        return;
+    }
+
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+    const ingresosDia = ingresos.filter(i => i.fecha === fecha);
+    const egresosDia = egresos.filter(e => e.fecha === fecha);
+
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalIngresos = ingresosDia.reduce((s, i) => s + i.monto, 0);
+    const totalEgresos = egresosDia.reduce((s, e) => s + e.monto, 0);
+    const saldo = totalVentas + totalIngresos - totalEgresos;
+
+    await dbAdd('cierres', { fecha, totalVentas, totalIngresos, totalEgresos, saldo, timestamp: Date.now() });
+    showToast('Cierre de caja realizado correctamente');
+    document.getElementById('cierre-preview').innerHTML = '';
+    cargarCierres();
+}
+
+async function cargarCierres() {
+    const cierres = await dbGetAll('cierres');
+    cierres.sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+    document.getElementById('tabla-cierres').innerHTML = cierres.map(c => `
+        <tr>
+            <td>${c.fecha}</td>
+            <td class="text-right">${formatMoney(c.totalVentas)}</td>
+            <td class="text-right">${formatMoney(c.totalIngresos)}</td>
+            <td class="text-right">${formatMoney(c.totalEgresos)}</td>
+            <td class="text-right"><strong style="color:${c.saldo >= 0 ? 'var(--secondary)' : 'var(--danger)'}">${formatMoney(c.saldo)}</strong></td>
+        </tr>
+    `).join('');
+}
+
+// ==================== REPORTES ====================
+async function generarReporteDiario() {
+    const fecha = document.getElementById('reporte-fecha').value || hoy();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+    const ingresosDia = ingresos.filter(i => i.fecha === fecha);
+    const egresosDia = egresos.filter(e => e.fecha === fecha);
+
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalCostos = ventasDia.reduce((s, v) => s + v.items.reduce((ss, it) => ss + (it.costo * it.cantidad), 0), 0);
+    const totalIngresos = ingresosDia.reduce((s, i) => s + i.monto, 0);
+    const totalEgresos = egresosDia.reduce((s, e) => s + e.monto, 0);
+    const gananciaVentas = totalVentas - totalCostos;
+    const igvVentas = totalVentas * IGV_RATE / (1 + IGV_RATE);
+
+    // Productos vendidos
+    const productosVendidos = {};
+    ventasDia.forEach(v => v.items.forEach(it => {
+        if (!productosVendidos[it.nombre]) {
+            productosVendidos[it.nombre] = { cantidad: 0, ingresos: 0, costos: 0 };
+        }
+        productosVendidos[it.nombre].cantidad += it.cantidad;
+        productosVendidos[it.nombre].ingresos += it.subtotal;
+        productosVendidos[it.nombre].costos += it.costo * it.cantidad;
+    }));
+
+    let html = `
+        <div class="stats-grid">
+            <div class="stat-card green"><div class="stat-label">Total Ventas</div><div class="stat-value">${formatMoney(totalVentas)}</div></div>
+            <div class="stat-card"><div class="stat-label">Costos del D\u00eda</div><div class="stat-value">${formatMoney(totalCostos)}</div></div>
+            <div class="stat-card green"><div class="stat-label">Ganancia Bruta</div><div class="stat-value">${formatMoney(gananciaVentas)}</div></div>
+            <div class="stat-card orange"><div class="stat-label">IGV Ventas</div><div class="stat-value">${formatMoney(igvVentas)}</div></div>
+        </div>
+
+        <h3 style="margin:15px 0 10px;">Productos Vendidos</h3>
+        <table>
+            <thead><tr><th>Producto</th><th class="text-center">Cantidad</th><th class="text-right">Ingresos</th><th class="text-right">Costos</th><th class="text-right">Ganancia</th></tr></thead>
+            <tbody>
+                ${Object.entries(productosVendidos).map(([nombre, data]) => `
+                    <tr>
+                        <td>${nombre}</td>
+                        <td class="text-center">${data.cantidad}</td>
+                        <td class="text-right">${formatMoney(data.ingresos)}</td>
+                        <td class="text-right">${formatMoney(data.costos)}</td>
+                        <td class="text-right"><strong>${formatMoney(data.ingresos - data.costos)}</strong></td>
+                    </tr>
+                `).join('')}
+                ${Object.keys(productosVendidos).length === 0 ? '<tr><td colspan="5" class="text-center">Sin ventas</td></tr>' : ''}
+            </tbody>
+        </table>
+
+        <h3 style="margin:15px 0 10px;">Detalle de Ventas</h3>
+        <table>
+            <thead><tr><th>Hora</th><th>Productos</th><th class="text-right">Total</th><th class="text-center">Pago</th></tr></thead>
+            <tbody>
+                ${ventasDia.map(v => `
+                    <tr>
+                        <td>${v.hora}</td>
+                        <td>${v.items.map(i => `${i.nombre} x${i.cantidad}`).join(', ')}</td>
+                        <td class="text-right">${formatMoney(v.total)}</td>
+                        <td class="text-center"><span class="badge ${v.medioPago === 'Efectivo' ? 'badge-green' : v.medioPago === 'Yape' ? 'badge-orange' : 'badge-blue'}">${v.medioPago}</span></td>
+                    </tr>
+                `).join('')}
+            </tbody>
+        </table>
+
+        <h3 style="margin:15px 0 10px;">Ingresos Adicionales</h3>
+        <table>
+            <thead><tr><th>Descripci\u00f3n</th><th class="text-right">Monto</th></tr></thead>
+            <tbody>
+                ${ingresosDia.map(i => `<tr><td>${i.descripcion}</td><td class="text-right">${formatMoney(i.monto)}</td></tr>`).join('')}
+                ${ingresosDia.length === 0 ? '<tr><td colspan="2" class="text-center">Sin ingresos adicionales</td></tr>' : ''}
+                <tr style="font-weight:700;"><td>Total Ingresos</td><td class="text-right">${formatMoney(totalIngresos)}</td></tr>
+            </tbody>
+        </table>
+
+        <h3 style="margin:15px 0 10px;">Egresos / Gastos</h3>
+        <table>
+            <thead><tr><th>Descripci\u00f3n</th><th class="text-right">Monto</th></tr></thead>
+            <tbody>
+                ${egresosDia.map(e => `<tr><td>${e.descripcion}</td><td class="text-right">${formatMoney(e.monto)}</td></tr>`).join('')}
+                ${egresosDia.length === 0 ? '<tr><td colspan="2" class="text-center">Sin egresos</td></tr>' : ''}
+                <tr style="font-weight:700;"><td>Total Egresos</td><td class="text-right">${formatMoney(totalEgresos)}</td></tr>
+            </tbody>
+        </table>
+
+        <div class="igv-info" style="margin-top:15px;">
+            <strong>Resumen del D\u00eda ${fecha}</strong><br>
+            Total Ventas: ${formatMoney(totalVentas)} | Costos: ${formatMoney(totalCostos)} | Ganancia Bruta: ${formatMoney(gananciaVentas)}<br>
+            Ingresos Adicionales: ${formatMoney(totalIngresos)} | Egresos: ${formatMoney(totalEgresos)}<br>
+            <strong>Saldo Final: ${formatMoney(totalVentas + totalIngresos - totalEgresos)}</strong>
+        </div>
+    `;
+
+    document.getElementById('reporte-diario-contenido').innerHTML = html;
+}
+
+async function descargarReporteDiarioExcel() {
+    const fecha = document.getElementById('reporte-fecha').value || hoy();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+
+    const ventasDia = ventas.filter(v => v.fecha === fecha);
+    const ingresosDia = ingresos.filter(i => i.fecha === fecha);
+    const egresosDia = egresos.filter(e => e.fecha === fecha);
+
+    const wb = XLSX.utils.book_new();
+
+    // Hoja 1: Ventas
+    const ventasData = [['Hora', 'Producto', 'Cantidad', 'P. Unitario', 'Subtotal', 'Costo Unit.', 'Costo Total', 'Ganancia', 'M. Pago']];
+    ventasDia.forEach(v => v.items.forEach(it => {
+        ventasData.push([v.hora, it.nombre, it.cantidad, it.precioUnitario, it.subtotal, it.costo, it.costo * it.cantidad, it.subtotal - (it.costo * it.cantidad), v.medioPago]);
+    }));
+    const wsVentas = XLSX.utils.aoa_to_sheet(ventasData);
+    XLSX.utils.book_append_sheet(wb, wsVentas, 'Ventas');
+
+    // Hoja 2: Resumen
+    const totalVentas = ventasDia.reduce((s, v) => s + v.total, 0);
+    const totalCostos = ventasDia.reduce((s, v) => s + v.items.reduce((ss, it) => ss + (it.costo * it.cantidad), 0), 0);
+    const totalIngresos = ingresosDia.reduce((s, i) => s + i.monto, 0);
+    const totalEgresos = egresosDia.reduce((s, e) => s + e.monto, 0);
+
+    const resumenData = [
+        ['REPORTE DIARIO - LIBRER\u00cdA PER\u00da'],
+        ['Fecha:', fecha],
+        [],
+        ['Concepto', 'Monto (S/)'],
+        ['Total Ventas', totalVentas],
+        ['Total Costos', totalCostos],
+        ['Ganancia Bruta (Ventas)', totalVentas - totalCostos],
+        ['IGV Ventas (18%)', totalVentas * IGV_RATE / (1 + IGV_RATE)],
+        [],
+        ['Ingresos Adicionales', totalIngresos],
+        ['Egresos / Gastos', totalEgresos],
+        [],
+        ['SALDO FINAL', totalVentas + totalIngresos - totalEgresos]
+    ];
+    const wsResumen = XLSX.utils.aoa_to_sheet(resumenData);
+    XLSX.utils.book_append_sheet(wb, wsResumen, 'Resumen');
+
+    // Hoja 3: Ingresos
+    const ingData = [['Descripci\u00f3n', 'Monto (S/)']];
+    ingresosDia.forEach(i => ingData.push([i.descripcion, i.monto]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(ingData), 'Ingresos');
+
+    // Hoja 4: Egresos
+    const egrData = [['Descripci\u00f3n', 'Monto (S/)']];
+    egresosDia.forEach(e => egrData.push([e.descripcion, e.monto]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(egrData), 'Egresos');
+
+    XLSX.writeFile(wb, `Reporte_Diario_${fecha}.xlsx`);
+    showToast('Reporte Excel descargado');
+}
+
+async function generarFlujoCajaMensual() {
+    const mes = document.getElementById('reporte-mes').value || mesActual();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+
+    const ventasMes = ventas.filter(v => v.fecha.startsWith(mes));
+    const ingresosMes = ingresos.filter(i => i.fecha.startsWith(mes));
+    const egresosMes = egresos.filter(e => e.fecha.startsWith(mes));
+
+    // Agrupar por d\u00eda
+    const dias = {};
+    const todasFechas = new Set([
+        ...ventasMes.map(v => v.fecha),
+        ...ingresosMes.map(i => i.fecha),
+        ...egresosMes.map(e => e.fecha)
+    ]);
+
+    todasFechas.forEach(fecha => {
+        const vDia = ventasMes.filter(v => v.fecha === fecha);
+        const iDia = ingresosMes.filter(i => i.fecha === fecha);
+        const eDia = egresosMes.filter(e => e.fecha === fecha);
+        dias[fecha] = {
+            ventas: vDia.reduce((s, v) => s + v.total, 0),
+            ingresos: iDia.reduce((s, i) => s + i.monto, 0),
+            egresos: eDia.reduce((s, e) => s + e.monto, 0),
+        };
+        dias[fecha].saldo = dias[fecha].ventas + dias[fecha].ingresos - dias[fecha].egresos;
+    });
+
+    const fechasOrdenadas = Object.keys(dias).sort();
+    const totalMesVentas = Object.values(dias).reduce((s, d) => s + d.ventas, 0);
+    const totalMesIngresos = Object.values(dias).reduce((s, d) => s + d.ingresos, 0);
+    const totalMesEgresos = Object.values(dias).reduce((s, d) => s + d.egresos, 0);
+    const totalMesSaldo = totalMesVentas + totalMesIngresos - totalMesEgresos;
+
+    let saldoAcum = 0;
+    let html = `
+        <div class="stats-grid">
+            <div class="stat-card green"><div class="stat-label">Ventas del Mes</div><div class="stat-value">${formatMoney(totalMesVentas)}</div></div>
+            <div class="stat-card"><div class="stat-label">Ingresos Adicionales</div><div class="stat-value">${formatMoney(totalMesIngresos)}</div></div>
+            <div class="stat-card red"><div class="stat-label">Egresos del Mes</div><div class="stat-value">${formatMoney(totalMesEgresos)}</div></div>
+            <div class="stat-card ${totalMesSaldo >= 0 ? 'green' : 'red'}"><div class="stat-label">Saldo Mensual</div><div class="stat-value">${formatMoney(totalMesSaldo)}</div></div>
+        </div>
+        <table>
+            <thead><tr><th>Fecha</th><th class="text-right">Ventas</th><th class="text-right">Ingresos</th><th class="text-right">Egresos</th><th class="text-right">Saldo D\u00eda</th><th class="text-right">Saldo Acumulado</th></tr></thead>
+            <tbody>
+                ${fechasOrdenadas.map(f => {
+                    saldoAcum += dias[f].saldo;
+                    return `<tr>
+                        <td>${f}</td>
+                        <td class="text-right">${formatMoney(dias[f].ventas)}</td>
+                        <td class="text-right">${formatMoney(dias[f].ingresos)}</td>
+                        <td class="text-right">${formatMoney(dias[f].egresos)}</td>
+                        <td class="text-right" style="color:${dias[f].saldo >= 0 ? 'var(--secondary)' : 'var(--danger)'}">${formatMoney(dias[f].saldo)}</td>
+                        <td class="text-right"><strong style="color:${saldoAcum >= 0 ? 'var(--secondary)' : 'var(--danger)'}">${formatMoney(saldoAcum)}</strong></td>
+                    </tr>`;
+                }).join('')}
+                ${fechasOrdenadas.length === 0 ? '<tr><td colspan="6" class="text-center">Sin movimientos en este mes</td></tr>' : ''}
+                <tr style="font-weight:700; background:#eaf2f8;">
+                    <td>TOTAL MES</td>
+                    <td class="text-right">${formatMoney(totalMesVentas)}</td>
+                    <td class="text-right">${formatMoney(totalMesIngresos)}</td>
+                    <td class="text-right">${formatMoney(totalMesEgresos)}</td>
+                    <td class="text-right">${formatMoney(totalMesSaldo)}</td>
+                    <td class="text-right">${formatMoney(saldoAcum)}</td>
+                </tr>
+            </tbody>
+        </table>
+    `;
+
+    document.getElementById('reporte-mensual-contenido').innerHTML = html;
+}
+
+async function descargarFlujoCajaMensualExcel() {
+    const mes = document.getElementById('reporte-mes').value || mesActual();
+    const ventas = await dbGetAll('ventas');
+    const ingresos = await dbGetAll('ingresos');
+    const egresos = await dbGetAll('egresos');
+
+    const ventasMes = ventas.filter(v => v.fecha.startsWith(mes));
+    const ingresosMes = ingresos.filter(i => i.fecha.startsWith(mes));
+    const egresosMes = egresos.filter(e => e.fecha.startsWith(mes));
+
+    const todasFechas = new Set([...ventasMes.map(v => v.fecha), ...ingresosMes.map(i => i.fecha), ...egresosMes.map(e => e.fecha)]);
+    const fechasOrdenadas = [...todasFechas].sort();
+
+    const wb = XLSX.utils.book_new();
+
+    const flujoData = [['FLUJO DE CAJA MENSUAL - LIBRER\u00cdA PER\u00da'], ['Mes:', mes], [], ['Fecha', 'Ventas (S/)', 'Ingresos (S/)', 'Egresos (S/)', 'Saldo D\u00eda (S/)', 'Saldo Acumulado (S/)']];
+
+    let saldoAcum = 0;
+    fechasOrdenadas.forEach(fecha => {
+        const vDia = ventasMes.filter(v => v.fecha === fecha).reduce((s, v) => s + v.total, 0);
+        const iDia = ingresosMes.filter(i => i.fecha === fecha).reduce((s, i) => s + i.monto, 0);
+        const eDia = egresosMes.filter(e => e.fecha === fecha).reduce((s, e) => s + e.monto, 0);
+        const saldoDia = vDia + iDia - eDia;
+        saldoAcum += saldoDia;
+        flujoData.push([fecha, vDia, iDia, eDia, saldoDia, saldoAcum]);
+    });
+
+    const totalV = ventasMes.reduce((s, v) => s + v.total, 0);
+    const totalI = ingresosMes.reduce((s, i) => s + i.monto, 0);
+    const totalE = egresosMes.reduce((s, e) => s + e.monto, 0);
+    flujoData.push([]);
+    flujoData.push(['TOTAL', totalV, totalI, totalE, totalV + totalI - totalE, saldoAcum]);
+
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(flujoData), 'Flujo de Caja');
+    XLSX.writeFile(wb, `Flujo_Caja_${mes}.xlsx`);
+    showToast('Reporte mensual Excel descargado');
+}
+
+// ==================== IGV / SUNAT ====================
+async function calcularIGV() {
+    const mes = document.getElementById('igv-mes').value || mesActual();
+    const ventas = await dbGetAll('ventas');
+    const productos = await dbGetAll('productos');
+
+    const ventasMes = ventas.filter(v => v.fecha.startsWith(mes));
+
+    // IGV de Ventas (IGV que se cobra en las ventas)
+    const totalVentasMes = ventasMes.reduce((s, v) => s + v.total, 0);
+    const igvVentas = totalVentasMes * IGV_RATE / (1 + IGV_RATE);
+
+    // IGV Cr\u00e9dito Fiscal (de compras con factura - productos en inventario)
+    // Calculamos el cr\u00e9dito fiscal total de todos los productos comprados con factura
+    const igvCredito = productos
+        .filter(p => p.tieneFactura)
+        .reduce((s, p) => s + (p.igvCredito * p.stock || 0), 0);
+
+    // Tambi\u00e9n calculamos el cr\u00e9dito fiscal usado en ventas del mes
+    let igvCreditoUsado = 0;
+    for (const v of ventasMes) {
+        for (const item of v.items) {
+            const prod = productos.find(p => p.id === item.productoId);
+            if (prod && prod.tieneFactura) {
+                igvCreditoUsado += (prod.igvCredito || 0) * item.cantidad;
+            }
+        }
+    }
+
+    const igvPorPagar = Math.max(0, igvVentas - igvCreditoUsado);
+
+    document.getElementById('igv-resumen').innerHTML = `
+        <div class="stat-card orange"><div class="stat-label">IGV Ventas (D\u00e9bito Fiscal)</div><div class="stat-value">${formatMoney(igvVentas)}</div></div>
+        <div class="stat-card green"><div class="stat-label">IGV Cr\u00e9dito Fiscal (Compras c/Factura)</div><div class="stat-value">${formatMoney(igvCreditoUsado)}</div></div>
+        <div class="stat-card red"><div class="stat-label">IGV a Pagar SUNAT</div><div class="stat-value">${formatMoney(igvPorPagar)}</div></div>
+        <div class="stat-card"><div class="stat-label">Cr\u00e9dito Fiscal en Inventario</div><div class="stat-value">${formatMoney(igvCredito)}</div></div>
+    `;
+
+    // Detalle por producto vendido
+    const productosVendidos = {};
+    ventasMes.forEach(v => v.items.forEach(it => {
+        if (!productosVendidos[it.nombre]) {
+            productosVendidos[it.nombre] = { cantidad: 0, ingresos: 0, igvVenta: 0, igvCredito: 0 };
+        }
+        productosVendidos[it.nombre].cantidad += it.cantidad;
+        productosVendidos[it.nombre].ingresos += it.subtotal;
+        productosVendidos[it.nombre].igvVenta += it.subtotal * IGV_RATE / (1 + IGV_RATE);
+        const prod = productos.find(p => p.id === it.productoId);
+        if (prod && prod.tieneFactura) {
+            productosVendidos[it.nombre].igvCredito += (prod.igvCredito || 0) * it.cantidad;
+        }
+    }));
+
+    document.getElementById('igv-detalle').innerHTML = `
+        <table>
+            <thead>
+                <tr>
+                    <th>Producto</th>
+                    <th class="text-center">Cant. Vendida</th>
+                    <th class="text-right">Ingresos</th>
+                    <th class="text-right">IGV Venta</th>
+                    <th class="text-right">IGV Cr\u00e9dito</th>
+                    <th class="text-right">IGV Neto</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${Object.entries(productosVendidos).map(([nombre, data]) => `
+                    <tr>
+                        <td>${nombre}</td>
+                        <td class="text-center">${data.cantidad}</td>
+                        <td class="text-right">${formatMoney(data.ingresos)}</td>
+                        <td class="text-right">${formatMoney(data.igvVenta)}</td>
+                        <td class="text-right">${formatMoney(data.igvCredito)}</td>
+                        <td class="text-right"><strong>${formatMoney(data.igvVenta - data.igvCredito)}</strong></td>
+                    </tr>
+                `).join('')}
+                ${Object.keys(productosVendidos).length === 0 ? '<tr><td colspan="6" class="text-center">Sin ventas en este per\u00edodo</td></tr>' : ''}
+            </tbody>
+        </table>
+
+        <div class="igv-info" style="margin-top:15px;">
+            <strong>Resumen IGV - ${mes}</strong><br>
+            IGV D\u00e9bito Fiscal (ventas): <strong>${formatMoney(igvVentas)}</strong><br>
+            IGV Cr\u00e9dito Fiscal (compras con factura): <strong>${formatMoney(igvCreditoUsado)}</strong><br>
+            <strong>IGV a Pagar a SUNAT: ${formatMoney(igvPorPagar)}</strong>
+            ${igvPorPagar === 0 && igvCreditoUsado > igvVentas ? '<br><em>Tiene cr\u00e9dito fiscal a favor: ' + formatMoney(igvCreditoUsado - igvVentas) + '</em>' : ''}
+        </div>
+    `;
+}
+
+// ==================== INICIALIZACI\u00d3N ====================
+async function init() {
+    await abrirDB();
+
+    // Establecer fechas por defecto
+    const hoyStr = hoy();
+    const mesStr = mesActual();
+    document.getElementById('headerDate').textContent = new Date().toLocaleDateString('es-PE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    document.getElementById('ventas-fecha').value = hoyStr;
+    document.getElementById('ingresos-fecha').value = hoyStr;
+    document.getElementById('ingreso-fecha').value = hoyStr;
+    document.getElementById('egreso-fecha').value = hoyStr;
+    document.getElementById('cierre-fecha').value = hoyStr;
+    document.getElementById('reporte-fecha').value = hoyStr;
+    document.getElementById('reporte-mes').value = mesStr;
+    document.getElementById('igv-mes').value = mesStr;
+
+    cargarInventario();
+
+    // Cerrar resultados de b\u00fasqueda al hacer click fuera
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-box')) {
+            document.getElementById('venta-search-results').style.display = 'none';
+        }
+    });
+}
+
+init();
+</script>
+
+</body>
+</html>
